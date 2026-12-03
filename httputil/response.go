@@ -184,3 +184,18 @@ func WriteErrorWithData(w http.ResponseWriter, status int, message string, data 
 func WriteErrorCodeWithData(w http.ResponseWriter, status int, code, message string, data any) {
 	writeEnvelope(w, status, map[string]any{"error": message, "code": code, "data": data})
 }
+
+// CSVCell guards against formula injection when a spreadsheet app opens an
+// export: a cell whose first character would launch a formula in
+// Excel/Sheets/LibreOffice gets a leading apostrophe, which every one of them
+// renders as literal text instead of evaluating it. Tab and carriage return
+// are included per OWASP's CSV-injection guidance.
+func CSVCell(s string) string {
+	if len(s) > 0 {
+		switch s[0] {
+		case '=', '+', '-', '@', '\t', '\r':
+			return "'" + s
+		}
+	}
+	return s
+}
