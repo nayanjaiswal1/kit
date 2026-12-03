@@ -1,0 +1,51 @@
+{
+  "name": "@nayanjaiswal1/kit",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Shared Next.js UI primitives, API client and auth flow for our products (TypeScript source; consumers transpile it).",
+  "type": "module",
+  "files": ["web"],
+  "exports": {
+    "./ui/*": "./web/ui/*.tsx",
+    "./lib/*": "./web/lib/*.ts",
+    "./api/*": "./web/api/*.ts",
+    "./auth/auth-shell": "./web/auth/auth-shell.tsx",
+    "./auth/*": "./web/auth/*.ts",
+    "./theme/theme-switcher": "./web/theme/theme-switcher.tsx",
+    "./theme/*": "./web/theme/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test web"
+  },
+  "peerDependencies": {
+    "@radix-ui/react-label": "^2.1.10",
+    "@radix-ui/react-slot": "^1.1.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": ">=1.73.0",
+    "next": ">=16.4.0",
+    "react": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.6.0"
+  },
+  "devDependencies": {
+    "@radix-ui/react-label": "^2.1.10",
+    "@radix-ui/react-slot": "^1.1.2",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.84.0",
+    "next": "16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.7.1",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "bun@1.4.5"
+}
