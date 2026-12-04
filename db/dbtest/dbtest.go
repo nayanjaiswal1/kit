@@ -21,6 +21,9 @@ func New(t *testing.T, migrations fs.FS) *pgxpool.Pool {
 	if url == "" {
 		t.Skip(EnvURL + " not set")
 	}
+	if err := CheckURL(EnvURL, url); err != nil {
+		t.Fatalf("dbtest: %v", err)
+	}
 	ctx := context.Background()
 	admin, err := pgx.Connect(ctx, url)
 	if err != nil {
