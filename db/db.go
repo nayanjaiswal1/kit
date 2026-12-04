@@ -4,27 +4,69 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
+const (
+	defaultMaxConns         = 25
+	defaultStatementTimeout = "60000"
+	startupPingInterval     = 2 * time.Second
+	startupPingTimeout      = time.Minute
+)
+
+type Option func(*options)
+
+type options struct {
+	tracer pgx.QueryTracer
+	onPool []func(*pgxpool.Pool)
+}
+
+func WithTracer(t pgx.QueryTracer) Option { return func(o *options) { o.tracer = t } }
+
+func OnPool(f func(*pgxpool.Pool)) Option { return func(o *options) { o.onPool = append(o.onPool, f) } }
+
+func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("db: parse config: %w", err)
 	}
-	cfg.MaxConns = 25
-	cfg.MinConns = 1
+	if !strings.Contains(databaseURL, "pool_max_conns") {
+		cfg.MaxConns = defaultMaxConns
+	}
+	if _, ok := cfg.ConnConfig.RuntimeParams["statement_timeout"]; !ok {
+		cfg.ConnConfig.RuntimeParams["statement_timeout"] = defaultStatementTimeout
+	}
+	cfg.MinConns = 2
 	cfg.MaxConnLifetime = time.Hour
 	cfg.MaxConnIdleTime = 30 * time.Minute
+	return cfg, nil
+}
 
+func Connect(ctx context.Context, databaseURL string, opts ...Option) (*pgxpool.Pool, error) {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	cfg, err := poolConfig(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+	if o.tracer != nil {
+		cfg.ConnConfig.Tracer = o.tracer
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("db: create pool: %w", err)
 	}
-	if err := pingUntilReady(ctx, pool.Ping, 2*time.Second, time.Minute); err != nil {
+	for _, f := range o.onPool {
+		f(pool)
+	}
+	if err := pingUntilReady(ctx, pool.Ping, startupPingInterval, startupPingTimeout); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("db: ping: %w", err)
 	}
@@ -47,7 +89,14 @@ func pingUntilReady(ctx context.Context, ping func(context.Context) error, inter
 	}
 }
 
-func IsUniqueViolation(err error) bool {
+func IsUniqueViolation(err error) bool { return pgCode(err) == "23505" }
+
+func IsExclusionViolation(err error) bool { return pgCode(err) == "23P01" }
+
+func pgCode(err error) string {
 	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+	if errors.As(err, &pgErr) {
+		return pgErr.Code
+	}
+	return ""
 }

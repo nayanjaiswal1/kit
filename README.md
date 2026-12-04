@@ -23,10 +23,12 @@ Code with **no product logic** that any of our apps would want:
 | `llm` | Anthropic / Gemini / OpenAI-compatible providers, per-user quota, per-org budget, usage records, embeddings |
 | `secrets` | AES-256-GCM vault with key rotation, for credentials that must be replayed |
 | `pagination` | `(created_at, id)` cursor encode/decode, params, keyset query |
-| `db`, `db/dbtest` | pgx pool connect with retry, embedded-SQL migrator, per-test schema |
+| `db`, `db/dbtest` | pgx pool connect with retry and safe defaults, embedded-SQL migrator with chain check, per-test schema or template-cloned test databases |
 | `envconf` | env config loading that reports every problem at once |
 | `textsim` | `pg_trgm`-compatible string similarity |
 | `redistest` | throwaway Redis container for tests |
+| `metrics` | Prometheus HTTP, pgx, Redis, pool and job metrics under a product prefix |
+| `storage` | S3/MinIO public and private bucket clients, presigned uploads |
 | `mcp` | MCP JSON-RPC transport (tools + prompts) |
 
 Why each package works the way it does, and the security model, is in [docs/](docs/README.md).

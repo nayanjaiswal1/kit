@@ -4,11 +4,52 @@ Storage, configuration, rate limiting, outbound-network safety and test helpers.
 
 ## db, db/dbtest
 
-- `Connect` waits up to a minute for Postgres instead of failing on the first refusal.
-- `Migrate` applies `*.sql` files, skipping `*.down.sql`, in lexical order. Each file runs in one transaction
-  together with its tracking row. A `pg_advisory_lock` serialises replicas that boot together. The table name is
-  trusted configuration, never user input.
-- `dbtest.New` gives each test its own schema and drops it afterwards. Tests skip when `TEST_DATABASE_URL` is unset.
+- `Connect(ctx, url, opts...)`:
+  - waits up to a minute for Postgres instead of failing on the first refusal;
+  - defaults to 25 connections (unless the URL sets `pool_max_conns`), 2 kept warm, one-hour lifetime;
+  - defaults `statement_timeout` to 60s (unless the URL sets it), so a runaway query cannot hold a connection;
+  - `WithTracer` attaches a pgx tracer (`metrics.Set.Tracer()`), and `OnPool` runs hooks on the new pool
+    (`metrics.Set.RegisterPool`).
+- `IsUniqueViolation` (23505), `IsExclusionViolation` (23P01).
+- `Migrate` applies `*.sql` files, skipping `*.down.sql`, in lexical order:
+  - Each file runs in one transaction together with its tracking row.
+  - A `pg_advisory_lock` serialises replicas that boot together.
+  - `statement_timeout` is off for the migration session, because a long backfill is expected. `lock_timeout`
+    (default 10s) makes a migration that waits on a busy table fail, instead of queueing every query behind it.
+  - It refuses to run when the database has applied files this release does not ship, older than its newest file
+    (`Diverged`). That database was built from another migration chain. Newer unknown files are allowed, so
+    rolling back a release still boots.
+  - The table name is trusted configuration, never user input.
+- `Hash(fsys)` fingerprints a migrations directory.
+- Test databases. Both refuse a URL whose host is not local, or that points at `DATABASE_URL` (`CheckURL`):
+  - `dbtest.New(t, migrations)`: a fresh schema per test on `TEST_DATABASE_URL`, dropped afterwards. Tests skip
+    when it is unset.
+  - `dbtest.Template{Container, Hash, LockKey, Migrate}.New(t)`: a fresh database per test, cloned from a template
+    that is migrated once per migrations hash. Cloning is far faster than migrating per test. It uses `TESTDB_URL`,
+    or a reused testcontainers Postgres (tmpfs, fsync off) when that is unset.
+
+## metrics
+
+`metrics.New(namespace, registerer)` returns a `Set`. Series keep the product's prefix (`<namespace>_http_requests_total`):
+
+- `Middleware`: request count and duration by method, chi route pattern (`unmatched` otherwise) and status. Its
+  response writer keeps `http.Flusher`, so SSE handlers still stream.
+- `Tracer()`: pgx query and connect round-trips (excluding pool waits). `RedisHook()`: Redis command, pipeline
+  and dial times. `RegisterPool`: pool acquire, wait and connection stats. Registering a second pool replaces the
+  first without double registration. `Pool()` returns it for app gauges.
+- `RecordJobRun(handler, status, d)`: background job runs.
+- `Handler()` serves `/metrics`; protect it with `middleware.RequireBearer`.
+
+## storage
+
+S3-compatible object storage (MinIO client), configured with `storage.Config`.
+
+- `MinioClient` (public bucket): `EnsureBucket` creates the bucket with anonymous read on objects. `Upload`
+  returns the public URL. `PresignedPost` signs a browser upload that is bound to the key, content type and a
+  1..`maxBytes` size range, valid for 30 minutes. `PresignedGetURL` signs a read. Presigning uses the public
+  endpoint, so the signed host is the one browsers reach.
+- `PrivateMinioClient` (private bucket, no public policy): upload, download, delete, list by prefix.
+- `NoopClient` / `NoopPrivateClient` stand in when storage is not configured. Reads return `ErrStorageUnavailable`.
 
 ## envconf
 

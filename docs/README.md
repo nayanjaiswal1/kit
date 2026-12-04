@@ -22,6 +22,8 @@ If you change a behaviour described here, update the matching file in the same P
 | `netguard` | [platform.md](platform.md) |
 | `textsim` | [platform.md](platform.md) |
 | `redistest` | [platform.md](platform.md) |
+| `metrics` | [platform.md](platform.md) |
+| `storage` | [platform.md](platform.md) |
 | `mailer` | [mailer.md](mailer.md) |
 | `llm` | [llm.md](llm.md) |
 | `web/` | [web.md](web.md), [web-hooks.md](web-hooks.md) |
