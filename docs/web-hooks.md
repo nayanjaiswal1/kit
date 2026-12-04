@@ -26,3 +26,9 @@ through refs, so a global listener is attached once instead of being torn down o
 
 `lib/filter-chip-class` gives every filter chip (dropdown or toggle) one look for idle, hover, open, focus and active.
 It is a plain module, not a client one, so server components can call it too.
+- `usePageTheme()`: `"light"` or `"dark"` as the page shows it. It reads `data-theme` or the `dark`/`light` class
+  on `<html>`, and falls back to `prefers-color-scheme`. It follows changes to both, so it works with
+  next-themes, a hand-rolled toggle or the OS setting. `undefined` until mounted.
+- `useEditorValueSync(value, onChange)`: keeps Monaco uncontrolled while following outside changes to `value`.
+  It replaces the `value` prop of `@monaco-editor/react`, which overwrites fast typing with a stale render. An
+  outside change is applied as an undoable edit, so Ctrl+Z brings back what a reset replaced.

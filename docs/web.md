@@ -98,9 +98,41 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
 - `RefreshPoller`: calls `router.refresh()` on an interval while `active`, so a server-rendered page picks up
   background progress. It skips ticks while the tab is hidden, because each tick re-renders the whole RSC tree.
 - `StarRating` is decorative. Callers print the number next to it for screen readers.
+- `CodeEditor`: Monaco, loaded only when the editor is about to scroll into view (Monaco is about 1 MB). The
+  app serves Monaco's `vs` folder at `/monaco-vs`, so nothing loads from a CDN. The loader is configured through
+  the instance that `@monaco-editor/react` re-exports, because a separately imported `@monaco-editor/loader` can be
+  a second instance that still points at the CDN. The theme follows the page (`usePageTheme`); `forceDark` always
+  uses the dark Catppuccin theme, for code on a dark surface. If Monaco fails to load or render, it falls back to a
+  plain textarea, so the user can still write code. Values sync through `useEditorValueSync`.
+- `MfaRecoveryCodes`: one-time display of newly issued recovery codes with copy. They are stored hashed, so this is
+  the only moment they can be copied.
+- `CurrencyProvider` / `useCurrency` / `useMoney`: the deployment's ISO-4217 currency, resolved on the server and
+  passed in once at the root, so no client component assumes a symbol. `useMoney()(1999)` formats minor units.
+- `NotFoundIllustration`, `ErrorIllustration`: theme-coloured SVGs for 404 and error pages.
 - `BulkActionsBar`, `MetaChip`, `SectionHeader`, `StatCard`, `ProgressRing`: presentational.
+
+## Helpers (`lib/*`)
+
+- `money`: `formatMoney(minor, currency, locale?)`, `toMinorUnits`, `toMajorUnits`. Amounts are in the currency's
+  minor unit, and the divisor comes from `Intl` (100 for USD and INR, 1 for JPY). Never divide by 100 by hand.
+- `pagination`: `Page<T>` (`{ items, next_cursor }`, no cursor on the last page), `entriesToPage`, `offsetPage`,
+  `withCursor`, `fetchAllPages` (only for small, bounded collections; it asks for 200 per page, the backend
+  `pagination.MaxLimit`).
+- `DebouncedSaver`: saves a settings-like record with the fewest requests. Changes in quick succession are merged
+  (the last value per field wins) and sent after `delayMs` of quiet, or after `maxWaitMs` at most. A field that
+  already holds the value is not sent. One request is in flight at a time; what is typed meanwhile goes in the
+  next one. On a rejected send, `onError` receives what that request held, and the saver forgets what it
+  believed was saved. Suits a partial `PUT`.
+- `EditorEcho`: tells an editor's own typing, echoing back through React, apart from an outside change (reset,
+  loaded submission). Writing a late echo back would undo newer keystrokes and move the cursor.
+- `webauthn`: bridges `navigator.credentials` (ArrayBuffers) and go-webauthn's JSON (base64url, options nested
+  under `publicKey`). `prepareCreationOptions`, `serializeCreatedCredential`, `prepareRequestOptions`,
+  `serializeAssertedCredential`, `passkeysSupported`. No WebAuthn library is needed.
+- `captcha`: Turnstile script URL and origin (for CSP), and the form field and header names the backend
+  `captcha` package reads.
+- `formString(form, key)`: a `FormData` value as a string, `""` when missing or a file.
 
 ## Hooks (`hooks/*`)
 
 `useActiveAnchor`, `useClickOutside`, `useCountdown`, `useFullscreen`, `useIdempotencyKey`, `useImageCrop`,
-`useKeyboardShortcut`, `useMediaQuery`, `useRowSelection`. Notes on their behaviour are in [web-hooks.md](web-hooks.md).
+`useKeyboardShortcut`, `useMediaQuery`, `usePageTheme`, `useRowSelection`, `useEditorValueSync`. Notes on their behaviour are in [web-hooks.md](web-hooks.md).

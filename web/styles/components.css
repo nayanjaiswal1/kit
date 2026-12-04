@@ -50,6 +50,7 @@
     column-gap: 1rem;
   }
   .flex-between { @apply flex items-center justify-between; }
+  .form-stack   { @apply flex flex-col gap-4; }
 
   .empty-state      { @apply flex flex-col items-center justify-center py-16 text-center gap-4 text-muted-foreground; }
   .empty-state-icon { @apply h-12 w-12 opacity-35; }
