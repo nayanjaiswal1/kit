@@ -1,8 +1,3 @@
-// Package mcp serves the Model Context Protocol over its Streamable HTTP
-// transport, stateless: one POST endpoint answering initialize, tools/list,
-// tools/call, prompts/list and prompts/get. Every request carries its own
-// bearer token, so no Mcp-Session-Id or SSE stream is needed. Adapted from
-// MindForge's internal/mcpconnect transport.
 package mcp
 
 import (
@@ -15,19 +10,14 @@ import (
 	"strings"
 )
 
-// ErrInvalidToken is returned by Authenticate for a missing/unknown/revoked token.
 var ErrInvalidToken = errors.New("mcp: invalid token")
 
-// ToolError is an error whose message is safe to show the model (bad
-// argument, not found). Any other error is logged and reported generically.
 type ToolError struct{ Msg string }
 
 func (e *ToolError) Error() string { return e.Msg }
 
-// Errorf builds a ToolError.
 func Errorf(msg string) error { return &ToolError{Msg: msg} }
 
-// Tool is one callable tool. Call returns a JSON-marshalable result.
 type Tool struct {
 	Name        string
 	Description string
@@ -35,14 +25,12 @@ type Tool struct {
 	Call        func(ctx context.Context, subject string, args json.RawMessage) (any, error)
 }
 
-// PromptArg describes one prompt argument.
 type PromptArg struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Required    bool   `json:"required"`
 }
 
-// Prompt is a reusable instruction the client can offer as a slash command.
 type Prompt struct {
 	Name        string
 	Description string
@@ -50,14 +38,13 @@ type Prompt struct {
 	Render      func(args map[string]string) string
 }
 
-// Server is an http.Handler for POST /mcp.
 type Server struct {
 	Name         string
 	Version      string
 	Instructions string
 	Tools        []Tool
 	Prompts      []Prompt
-	// Authenticate maps a bearer token to the caller's subject (user id).
+
 	Authenticate func(ctx context.Context, token string) (string, error)
 }
 
@@ -101,8 +88,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		// A transient failure must not read as invalid_token: clients would
-		// discard a good token.
 		slog.Error("mcp: authenticate", "error", err)
 		http.Error(w, "temporarily unable to verify token", http.StatusServiceUnavailable)
 		return
@@ -118,7 +103,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeRPC(w, rpcResponse{Error: &rpcError{codeParse, "Parse error"}})
 		return
 	}
-	if len(req.ID) == 0 { // notification: no response body
+	if len(req.ID) == 0 {
 		w.WriteHeader(http.StatusAccepted)
 		return
 	}
@@ -195,7 +180,6 @@ func (s *Server) toolsCall(ctx context.Context, subject string, params json.RawM
 	}
 	out, err := s.Tools[i].Call(ctx, subject, p.Arguments)
 	if err != nil {
-		// Tool failures are results with isError, not JSON-RPC errors (spec).
 		msg := "Internal error"
 		var te *ToolError
 		if errors.As(err, &te) {

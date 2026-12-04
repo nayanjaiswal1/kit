@@ -1,4 +1,3 @@
-// Package middleware holds HTTP middleware shared by API servers.
 package middleware
 
 import (
@@ -6,17 +5,10 @@ import (
 	"strings"
 )
 
-// hstsValue is two years with subdomains; sent only over HTTPS.
 const hstsValue = "max-age=63072000; includeSubDomains"
 
-// apiCSP denies everything: the API serves JSON, downloads and one static text
-// page, so a response that ever carries markup (error body, reflected value)
-// cannot load or run anything.
 const apiCSP = "default-src 'none'; frame-ancestors 'none'"
 
-// SecureHeaders sets X-Content-Type-Options: nosniff on every response and
-// Strict-Transport-Security when the request arrived over TLS (directly or via
-// a proxy reporting X-Forwarded-Proto: https) — audit M-18.
 func SecureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -32,9 +24,6 @@ func SecureHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// RequireJSON rejects state-changing requests that carry a body but are not
-// application/json. A cross-site HTML form can only send form encodings, so
-// this closes login-CSRF on endpoints that have no CSRF token.
 func RequireJSON(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -50,10 +39,6 @@ func RequireJSON(next http.Handler) http.Handler {
 	})
 }
 
-// MaxBody caps every non-multipart request body at limit bytes,
-// so httputil.DecodeJSON and friends can never buffer an unbounded payload.
-// Multipart endpoints (uploads) are skipped: each sets its own, larger cap.
-// Handlers that install a stricter http.MaxBytesReader keep it.
 func MaxBody(limit int64) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

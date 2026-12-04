@@ -9,15 +9,27 @@ Code with **no product logic** that any of our apps would want:
 
 | Package | What it does |
 |---|---|
-| `httputil` | JSON envelopes (`{"data"}` / `{"error","code","fields"}`), capped body decode, query/path helpers, domain-error mapping |
-| `middleware` | `SecureHeaders`, `RequireJSON`, `MaxBody` |
-| `secrets` | AES-256-GCM vault with key rotation, for credentials that must be replayed |
-| `pagination` | `(created_at, id)` cursor encode/decode and params |
-| `db`, `db/dbtest` | pgx pool connect with retry, embedded-SQL migrator, per-test schema |
-| `envconf` | env/YAML config loading |
+| `httputil` | JSON envelopes (`{"data"}` / `{"error","code","fields"}`), capped body decode, query/path helpers, domain-error mapping, CSV-injection guard |
+| `middleware` | `SecureHeaders`, `RequireJSON`, `MaxBody`, `RealIP` (trusted-proxy aware), `ClientIP`, `RequestID`, `RequireCSRF`, `RequireBearer` |
+| `authtoken` | opaque token + hash, refresh-successor derivation, signed CSRF token |
 | `auth` | refresh-rotation sessions, JWT access tokens, signed CSRF (table name is configurable) |
 | `oauth` | OAuth redirect/callback/one-time exchange on top of `auth` |
+| `totp` | RFC 6238 codes with replay protection, keyed recovery codes |
+| `pwpolicy` | password policy: context terms, k-anonymity breach check |
+| `captcha` | Cloudflare Turnstile gate (fails closed) and site-key endpoint |
+| `ratelimit` | Redis sliding-window limiter with in-process fallback, distributed semaphore |
+| `netguard` | SSRF denylist and dial-time guarded HTTP client |
+| `mailer` | SMTP (TLS enforced) and Brevo senders, error classes, circuit breaker, HTML layout |
+| `secrets` | AES-256-GCM vault with key rotation, for credentials that must be replayed |
+| `pagination` | `(created_at, id)` cursor encode/decode, params, keyset query |
+| `db`, `db/dbtest` | pgx pool connect with retry, embedded-SQL migrator, per-test schema |
+| `envconf` | env config loading that reports every problem at once |
+| `textsim` | `pg_trgm`-compatible string similarity |
+| `redistest` | throwaway Redis container for tests |
 | `mcp` | MCP JSON-RPC transport (tools + prompts) |
+
+Why each package works the way it does, and the security model, is in [docs/packages.md](docs/packages.md).
+The code itself carries no comments.
 
 Frontend (`web/`, npm package `@nayanjaiswal1/kit`, TypeScript source):
 
@@ -38,7 +50,7 @@ go get github.com/nayanjaiswal1/kit@latest
 ```
 
 The repo is private. Builds read it with the read-only deploy key in the `KIT_DEPLOY_KEY`
-secret (see each app's `scripts/kit-access.sh`). On your machine, once:
+secret (workflows use `.github/actions/access` in this repo; see each app's `docs/shared-kit.md`). On your machine, once:
 
 ```sh
 go env -w GOPRIVATE=github.com/nayanjaiswal1/*
@@ -51,7 +63,7 @@ Frontend: add `"@nayanjaiswal1/kit": "git+ssh://git@github.com/nayanjaiswal1/kit
 - `next.config.ts`: `transpilePackages: ["@nayanjaiswal1/kit"]`
 - `globals.css`: `@source "../node_modules/@nayanjaiswal1/kit/web";` so Tailwind sees kit's classes
 - Define the design tokens the primitives use (`--color-primary`, `--color-border`, `--color-input`,
-  `--color-ring`, `--color-muted-foreground`, `--color-destructive`, …) in your own `@theme`.
+  `--color-ring`, `--color-muted-foreground`, `--color-destructive`, ...) in your own `@theme`.
   Each product keeps its own brand.
 
 ## Auth end to end (new product)

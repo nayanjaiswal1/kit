@@ -1,5 +1,3 @@
-// Package dbtest gives each test its own Postgres schema, migrated and
-// dropped afterwards. Tests skip when TEST_DATABASE_URL is unset.
 package dbtest
 
 import (
@@ -15,11 +13,8 @@ import (
 	"github.com/nayanjaiswal1/kit/db"
 )
 
-// EnvURL names the variable holding the test database URL.
 const EnvURL = "TEST_DATABASE_URL"
 
-// New returns a pool whose search_path is a fresh schema with migrations
-// (if non-nil) applied. The schema is dropped when the test ends.
 func New(t *testing.T, migrations fs.FS) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv(EnvURL)
@@ -70,7 +65,6 @@ func New(t *testing.T, migrations fs.FS) *pgxpool.Pool {
 	return pool
 }
 
-// Exec runs setup SQL, failing the test on error.
 func Exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(), sql, args...); err != nil {

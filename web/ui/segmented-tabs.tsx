@@ -8,12 +8,6 @@ export interface SegmentedTab {
   content: React.ReactNode;
 }
 
-/**
- * Tabs on the segmented switch: the pill slides to the active tab. The active
- * tab is kept in the URL (`?<param>=<id>`) with history.replaceState, so links
- * and reloads keep it without a server round trip. Arrow keys, Home and End
- * move between tabs (WAI-ARIA tabs pattern).
- */
 export function SegmentedTabs({ tabs, initial, param, label }: { tabs: SegmentedTab[]; initial?: string; param: string; label: string }) {
   const start = Math.max(0, tabs.findIndex((t) => t.id === initial));
   const [active, setActive] = useState(start);

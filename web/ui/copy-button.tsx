@@ -5,7 +5,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button, type ButtonProps } from "./button";
 
-/** Copies `value`; the icon turns into a check for a moment. */
 export function CopyButton({ value, label = "Copy", ...props }: { value: string; label?: string } & Omit<ButtonProps, "onClick" | "value">) {
   const [copied, setCopied] = useState(false);
   return (

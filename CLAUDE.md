@@ -19,6 +19,9 @@ One repo, one version: tag `vX.Y.Z` is both the Go module version
   (minor bump while 0.x) and its PR body lists what callers must change.
 - Every fix lands with the test that would have caught it (Go: `go test ./...`, DB tests use
   `db/dbtest` and run in CI against Postgres; web: `bun test web`).
+- No comments in code (Go or TS). The why behind a choice goes in `docs/packages.md`, in the
+  section for its package, in the same PR. Only tool directives stay: `//go:`, `//nolint:x // reason`,
+  `// Output:`, `eslint-` and `@ts-`.
 - `web/` files import each other relatively, never through an app alias like `@/`.
 - Primitives read design tokens (`--color-primary`, `--color-border`, ...) that each app defines; never hard-code colours.
 - After a release, bump every app in the same session (`go get github.com/nayanjaiswal1/kit@vX.Y.Z`,

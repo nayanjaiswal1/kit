@@ -1,7 +1,6 @@
 import type * as React from "react";
 import { cn } from "../lib/utils";
 
-/** Surface for a group of content; `as` keeps the right landmark (section, article, li). */
 export function Card({
   className,
   as: Comp = "div",

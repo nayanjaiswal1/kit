@@ -1,7 +1,3 @@
-// Package pagination holds the shared cursor-pagination helpers: a
-// (created_at, id) pair encoded as a base64url cursor string. Callers pass
-// their own error prefix so log messages keep identifying the originating
-// domain.
 package pagination
 
 import (
@@ -11,16 +7,11 @@ import (
 	"time"
 )
 
-// EncodeCursor encodes a (created_at, id) pair as a base64url cursor string.
 func EncodeCursor(createdAt time.Time, id string) string {
 	raw := fmt.Sprintf("%d:%s", createdAt.UnixMicro(), id)
 	return base64.RawURLEncoding.EncodeToString([]byte(raw))
 }
 
-// DecodeCursor decodes a cursor string back into (created_at, id). An empty
-// cursor decodes to the zero time and empty id with no error. prefix names
-// the calling domain (e.g. "orgs") and is stamped onto malformed-cursor
-// errors so they keep their original attribution.
 func DecodeCursor(cursor, prefix string) (time.Time, string, error) {
 	if cursor == "" {
 		return time.Time{}, "", nil

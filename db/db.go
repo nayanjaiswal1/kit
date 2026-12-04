@@ -1,4 +1,3 @@
-// Package db opens the Postgres pool and runs embedded SQL migrations.
 package db
 
 import (
@@ -11,8 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Connect creates a validated pool. Startup waits up to a minute for the
-// database to accept connections instead of failing on the first refusal.
 func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
@@ -50,7 +47,6 @@ func pingUntilReady(ctx context.Context, ping func(context.Context) error, inter
 	}
 }
 
-// IsUniqueViolation reports whether err is a unique-constraint violation (23505).
 func IsUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
