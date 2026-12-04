@@ -20,6 +20,7 @@ Code with **no product logic** that any of our apps would want:
 | `ratelimit` | Redis sliding-window limiter with in-process fallback, distributed semaphore |
 | `netguard` | SSRF denylist and dial-time guarded HTTP client |
 | `mailer` | SMTP (TLS enforced) and Brevo senders, error classes, circuit breaker, HTML layout |
+| `llm` | Anthropic / Gemini / OpenAI-compatible providers, per-user quota, per-org budget, usage records, embeddings |
 | `secrets` | AES-256-GCM vault with key rotation, for credentials that must be replayed |
 | `pagination` | `(created_at, id)` cursor encode/decode, params, keyset query |
 | `db`, `db/dbtest` | pgx pool connect with retry, embedded-SQL migrator, per-test schema |

@@ -23,6 +23,7 @@ If you change a behaviour described here, update the matching file in the same P
 | `textsim` | [platform.md](platform.md) |
 | `redistest` | [platform.md](platform.md) |
 | `mailer` | [mailer.md](mailer.md) |
+| `llm` | [llm.md](llm.md) |
 | `web/` | [web.md](web.md) |
 
 Changing kit (local workspace, release, versioning): [contributing.md](contributing.md).
