@@ -7,10 +7,18 @@ inputs:
   deploy-key:
     description: Private half of kit's read-only deploy key (the KIT_DEPLOY_KEY secret).
     required: true
+outputs:
+  key-file:
+    description: >-
+      Path of the key file, for tools that take a file rather than the environment, e.g. a Docker build:
+      docker/build-push-action `secret-files: kit_deploy_key=<key-file>` (the inline `secrets:` input mangles
+      a multi-line key).
+    value: ${{ steps.access.outputs.key-file }}
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: access
+      shell: bash
       env:
         KEY: ${{ inputs.deploy-key }}
       run: |
@@ -28,3 +36,4 @@ runs:
           echo "GIT_CONFIG_KEY_0=url.ssh://git@github.com/nayanjaiswal1/kit.insteadOf"
           echo "GIT_CONFIG_VALUE_0=https://github.com/nayanjaiswal1/kit"
         } >> "$GITHUB_ENV"
+        echo "key-file=$dir/key" >> "$GITHUB_OUTPUT"
