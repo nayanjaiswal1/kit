@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/nayanjaiswal1/kit/compare/v0.3.0...v0.4.0) (2026-12-04)
+
+
+### Features
+
+* llm, metrics, storage, shared web components; stronger db ([#5](https://github.com/nayanjaiswal1/kit/issues/5)) ([abd5cbb](https://github.com/nayanjaiswal1/kit/commit/abd5cbb511c328d725ed3f04128253aff7ae5c16))
+
 ## [0.3.0](https://github.com/nayanjaiswal1/kit/compare/v0.2.0...v0.3.0) (2026-12-04)
 
 
