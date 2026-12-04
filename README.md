@@ -28,7 +28,8 @@ Code with **no product logic** that any of our apps would want:
 | `redistest` | throwaway Redis container for tests |
 | `mcp` | MCP JSON-RPC transport (tools + prompts) |
 
-Why each package works the way it does, and the security model, is in [docs/packages.md](docs/packages.md).
+Why each package works the way it does, and the security model, is in [docs/](docs/README.md).
+Adding auth to a new product: [docs/auth.md](docs/auth.md#wiring-a-new-product). Changing kit: [docs/contributing.md](docs/contributing.md).
 The code itself carries no comments.
 
 Frontend (`web/`, npm package `@nayanjaiswal1/kit`, TypeScript source):
@@ -65,63 +66,3 @@ Frontend: add `"@nayanjaiswal1/kit": "git+ssh://git@github.com/nayanjaiswal1/kit
 - Define the design tokens the primitives use (`--color-primary`, `--color-border`, `--color-input`,
   `--color-ring`, `--color-muted-foreground`, `--color-destructive`, ...) in your own `@theme`.
   Each product keeps its own brand.
-
-## Auth end to end (new product)
-
-What kit gives you: Go sessions (rotating refresh tokens, JWT access, signed CSRF), any OAuth2
-provider, the tables, and the Next.js sign-in screen, callback, silent refresh and API client.
-What the app writes: its `users` table and one function that turns a provider token into a user id.
-
-Backend:
-
-```go
-db.Migrate(ctx, pool, db.MigrateConfig{FS: appMigrations, Table: "schema_migrations", LockID: 1}) // creates users(id UUID ...)
-auth.Migrate(ctx, pool)                                                                         // refresh_tokens, oauth_exchanges
-sessions, _ := auth.New(auth.Config{JWTSecret: ..., CookieSecret: ..., AccessTTL: 15 * time.Minute,
-	RefreshTTL: 30 * 24 * time.Hour, ReuseGrace: 30 * time.Second, SecureCookies: true, RefreshTable: "refresh_tokens"}, pool)
-flow := oauth.New(oauth.Config{Provider: "google", OAuth2: &oauth2.Config{...,
-	RedirectURL: publicURL + "/api/auth/google/callback"}, FrontendURL: publicURL, SecureCookies: true,
-	ExchangeTable: "oauth_exchanges"}, pool, sessions, resolveUser /* upsert users row, return id */)
-
-r.Get("/api/auth/google", flow.HandleRedirect)
-r.Get("/api/auth/google/callback", flow.HandleCallback)
-r.Post("/api/auth/exchange", flow.HandleExchange)
-r.With(sessions.RequireCSRF).Post("/api/auth/refresh", sessions.HandleRefresh)
-r.With(sessions.RequireCSRF).Post("/api/auth/logout", sessions.HandleLogout)
-r.With(sessions.RequireAuth, sessions.RequireCSRF).Get("/api/me", handleMe) // auth.UserID(ctx)
-```
-
-Frontend (Next proxies `/api/*` to the Go API so cookies are first-party):
-
-```ts
-// proxy.ts
-export const proxy = authProxy({ publicPrefixes: ["/login", "/auth/callback", "/api/"] });
-// app/auth/callback/route.ts
-export const GET = oauthCallback({ exchangePath: "/api/auth/exchange", appUrl: process.env.APP_URL!, home: "/" });
-// app/login/page.tsx: <AuthPageShell ...> with <a href="/api/auth/google">, and signInErrorMessage(searchParams.error)
-// sign out (server action): await authPost("/api/auth/logout"); redirect("/login");
-```
-
-shiplog is the reference app for all of the above.
-
-## Working on kit and an app at the same time
-
-From the folder that holds the clones (e.g. `C:\dev\dream`), create a workspace once:
-
-```sh
-go work init ./kit ./mindforge/backend ./shiplog/backend
-```
-
-Now Go edits in `kit/` are picked up by both apps immediately, no tag needed. For the
-frontend, copy `kit/package.json` and `kit/web` into the app's `node_modules/@nayanjaiswal1/kit/`
-(a `bun link` symlink points outside the app, which Turbopack refuses to build).
-`go.work` is never committed. When the fix is done:
-
-1. PR in `kit` (Conventional Commit title, CI green, approved), squash-merge.
-   release-please opens a release PR; merging it tags `v0.X.Y` and writes CHANGELOG.md.
-2. In each app: `go get github.com/nayanjaiswal1/kit@v0.X.Y && go mod tidy` and bump the `#v0.X.Y`
-   in `frontend/package.json`, open a PR.
-
-## Versioning
-
-Semver, `0.x` while the API settles: a minor bump may break callers; patch never does.
