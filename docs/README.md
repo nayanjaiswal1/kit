@@ -24,7 +24,7 @@ If you change a behaviour described here, update the matching file in the same P
 | `redistest` | [platform.md](platform.md) |
 | `mailer` | [mailer.md](mailer.md) |
 | `llm` | [llm.md](llm.md) |
-| `web/` | [web.md](web.md) |
+| `web/` | [web.md](web.md), [web-hooks.md](web-hooks.md) |
 
 Changing kit (local workspace, release, versioning): [contributing.md](contributing.md).
 

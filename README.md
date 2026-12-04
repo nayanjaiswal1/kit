@@ -37,7 +37,9 @@ Frontend (`web/`, npm package `@nayanjaiswal1/kit`, TypeScript source):
 
 | Import | What it does |
 |---|---|
-| `@nayanjaiswal1/kit/ui/*` | button, input, label, textarea, skeleton, card, field, empty-state, page-header, copy-button, segmented-tabs, sonner |
+| `@nayanjaiswal1/kit/ui/*` | shadcn/Radix primitives (button, input, dialog, select, dropdown-menu, form fields, tabs, tooltip, ...) and shared components (page-header, segmented, filter-chip, responsive-table, multi-select-dropdown, confirm-dialog, ...) |
+| `@nayanjaiswal1/kit/hooks/*` | browser hooks: media query, click outside, keyboard shortcut, fullscreen, countdown, idempotency key, row selection, image crop, active anchor |
+| `@nayanjaiswal1/kit/styles/components.css` | component classes and the z-index scale the components rely on |
 | `@nayanjaiswal1/kit/lib/utils` | `cn`, `safeNextPath` |
 | `@nayanjaiswal1/kit/api/server` | server-side API client: `apiGet`, `apiTry`, `apiAction`, `authPost` (forwards Set-Cookie) |
 | `@nayanjaiswal1/kit/auth/*` | `AuthPageShell`, `oauthCallback`, `authProxy` / `refreshSession`, `signInErrorMessage` |
@@ -63,7 +65,7 @@ Frontend: add `"@nayanjaiswal1/kit": "git+ssh://git@github.com/nayanjaiswal1/kit
 `package.json`, then:
 
 - `next.config.ts`: `transpilePackages: ["@nayanjaiswal1/kit"]`
-- `globals.css`: `@source "../node_modules/@nayanjaiswal1/kit/web";` so Tailwind sees kit's classes
+- `globals.css`: `@import "@nayanjaiswal1/kit/styles/components.css";` and `@source "../node_modules/@nayanjaiswal1/kit/web";` so Tailwind sees kit's classes
 - Define the design tokens the primitives use (`--color-primary`, `--color-border`, `--color-input`,
   `--color-ring`, `--color-muted-foreground`, `--color-destructive`, ...) in your own `@theme`.
-  Each product keeps its own brand.
+  Each product keeps its own brand. The full token list is in [docs/web.md](docs/web.md).
