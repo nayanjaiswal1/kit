@@ -7,7 +7,6 @@ import { THEME_COOKIE, THEMES, type Theme } from "./theme";
 const ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
 const LABELS = { system: "Use system theme", light: "Light theme", dark: "Dark theme" } as const;
 
-/** Icon segmented switch; the pill slides to the chosen theme. */
 export function ThemeSwitcher({ initial }: { initial: Theme }) {
   const [theme, setTheme] = useState(initial);
 

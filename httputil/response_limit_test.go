@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// A body labelled multipart bypasses middleware.MaxBody, so DecodeJSON must cap it.
 func TestDecodeJSONEnforcesBodyLimit(t *testing.T) {
 	SetMaxJSONBody(64)
 	t.Cleanup(func() { SetMaxJSONBody(DefaultMaxJSONBody) })

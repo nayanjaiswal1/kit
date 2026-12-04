@@ -1,9 +1,6 @@
 import * as React from "react";
 import { cn } from "../lib/utils";
 
-// The focus ring is intentionally NOT declared here — globals.css :focus-visible
-// owns the brand focus ring for every interactive element (same as button.tsx).
-// h-11 keeps the field at a 44px touch target (WCAG 2.5.5).
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input

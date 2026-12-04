@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,42 +11,36 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/nayanjaiswal1/kit/authtoken"
 	"github.com/nayanjaiswal1/kit/httputil"
+	"github.com/nayanjaiswal1/kit/middleware"
 )
 
-// Cookie names. access_token and refresh_token are httpOnly; csrf_token is
-// readable so the client can echo it in X-CSRF-Token.
 const (
 	AccessCookie  = "access_token"
 	RefreshCookie = "refresh_token"
-	CSRFCookie    = "csrf_token"
-	CSRFHeader    = "X-CSRF-Token"
+	CSRFCookie    = middleware.CSRFCookie
+	CSRFHeader    = middleware.CSRFHeader
 )
 
-// Config carries everything application-specific: secrets, lifetimes and the
-// refresh-token table. The table needs the columns
-// (user_id, token_hash UNIQUE, family_id, expires_at, rotated_at, revoked_at).
 type Config struct {
 	JWTSecret         string
 	JWTSecretPrevious string
 	CookieSecret      string
 	AccessTTL         time.Duration
 	RefreshTTL        time.Duration
-	// ReuseGrace is how long after a rotation a replay of the old refresh
-	// token counts as a multi-tab race rather than theft.
+
 	ReuseGrace    time.Duration
 	SecureCookies bool
 	RefreshTable  string
 }
 
-// Sessions mints, rotates, checks and revokes sessions.
 type Sessions struct {
 	cfg   Config
 	pool  *pgxpool.Pool
-	table string // sanitized identifier
+	table string
 }
 
-// New validates cfg. Secrets must be at least 32 bytes and distinct.
 func New(cfg Config, pool *pgxpool.Pool) (*Sessions, error) {
 	if len(cfg.JWTSecret) < 32 || len(cfg.CookieSecret) < 32 {
 		return nil, errors.New("auth: JWT and cookie secrets must be at least 32 bytes")
@@ -63,7 +56,6 @@ func New(cfg Config, pool *pgxpool.Pool) (*Sessions, error) {
 
 type ctxKey struct{}
 
-// UserID returns the authenticated user set by RequireAuth.
 func UserID(ctx context.Context) (string, bool) {
 	c, ok := ctx.Value(ctxKey{}).(*Claims)
 	if !ok {
@@ -72,17 +64,13 @@ func UserID(ctx context.Context) (string, bool) {
 	return c.UserID, true
 }
 
-// Start begins a new session family for userID and sets the three cookies.
 func (s *Sessions) Start(ctx context.Context, w http.ResponseWriter, userID string) error {
-	raw, err := RandomHex(32)
-	if err != nil {
-		return err
-	}
+	raw := authtoken.RandomHex(32)
 	var familyID string
 	if err := s.pool.QueryRow(ctx,
 		`INSERT INTO `+s.table+` (user_id, token_hash, family_id, expires_at)
 		 VALUES ($1, $2, gen_random_uuid(), $3) RETURNING family_id::text`,
-		userID, HashToken(raw), time.Now().Add(s.cfg.RefreshTTL),
+		userID, authtoken.Hash(raw), time.Now().Add(s.cfg.RefreshTTL),
 	).Scan(&familyID); err != nil {
 		return fmt.Errorf("auth: insert session: %w", err)
 	}
@@ -94,14 +82,10 @@ func (s *Sessions) setCookies(w http.ResponseWriter, userID, familyID, rawRefres
 	if err != nil {
 		return err
 	}
-	csrf, err := s.CreateCSRFToken()
-	if err != nil {
-		return err
-	}
+	csrf := s.CreateCSRFToken()
 	s.setCookie(w, AccessCookie, access, s.cfg.AccessTTL, true)
 	s.setCookie(w, RefreshCookie, rawRefresh, s.cfg.RefreshTTL, true)
-	// The CSRF cookie lives as long as the refresh token: the silent refresh
-	// itself requires it, and it runs exactly when the access token has died.
+
 	s.setCookie(w, CSRFCookie, csrf, s.cfg.RefreshTTL, false)
 	return nil
 }
@@ -123,13 +107,12 @@ func (s *Sessions) clearCookies(w http.ResponseWriter) {
 	}
 }
 
-// replayAction is what HandleRefresh does with an already-consumed token.
 type replayAction int
 
 const (
-	replayRevokeFamily     replayAction = iota // outside grace: treat as theft
-	replayReissueSuccessor                     // inside grace, successor live: answer like the winner did
-	replayReject                               // inside grace, successor gone: refuse, revoke nothing
+	replayRevokeFamily replayAction = iota
+	replayReissueSuccessor
+	replayReject
 )
 
 func classifyReplay(rotatedAt *time.Time, now time.Time, grace time.Duration, successorLive bool) replayAction {
@@ -142,17 +125,14 @@ func classifyReplay(rotatedAt *time.Time, now time.Time, grace time.Duration, su
 	return replayReject
 }
 
-// HandleRefresh rotates the refresh token. The claim and the successor insert
-// are one statement, so two concurrent refreshes cannot both rotate; replaying
-// a rotated token outside the grace window revokes the whole family.
 func (s *Sessions) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(RefreshCookie)
 	if err != nil || cookie.Value == "" {
 		httputil.WriteError(w, http.StatusUnauthorized, "No refresh token.")
 		return
 	}
-	tokenHash := HashToken(cookie.Value)
-	rawNext, nextHash := s.successorRefreshToken(cookie.Value)
+	tokenHash := authtoken.Hash(cookie.Value)
+	rawNext, nextHash := authtoken.Successor(s.cfg.CookieSecret, cookie.Value)
 
 	var userID, familyID string
 	err = s.pool.QueryRow(r.Context(),
@@ -205,7 +185,6 @@ func (s *Sessions) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusUnauthorized, "Session reuse detected. Session revoked.")
 			return
 		case replayReissueSuccessor:
-			// fall through: re-send the same successor the winning request issued
 		}
 	}
 
@@ -217,16 +196,13 @@ func (s *Sessions) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"refreshed": true})
 }
 
-// HandleLogout revokes the caller's refresh family. Because RequireAuth checks
-// the family on every request, the access token dies with it.
 func (s *Sessions) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(RefreshCookie); err == nil && cookie.Value != "" {
 		if _, err := s.pool.Exec(r.Context(),
 			`UPDATE `+s.table+` SET revoked_at = now()
 			 WHERE family_id = (SELECT family_id FROM `+s.table+` WHERE token_hash = $1) AND revoked_at IS NULL`,
-			HashToken(cookie.Value),
+			authtoken.Hash(cookie.Value),
 		); err != nil {
-			// Keep the cookies so the client can retry; clearing them would orphan a live session.
 			slog.Error("auth: logout", "error", err)
 			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
 			return
@@ -236,8 +212,6 @@ func (s *Sessions) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"signed_out": true})
 }
 
-// RequireAuth accepts a request only with a valid access token whose refresh
-// family is still live, so logout and reuse detection take effect at once.
 func (s *Sessions) RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(AccessCookie)
@@ -268,22 +242,6 @@ func (s *Sessions) RequireAuth(next http.Handler) http.Handler {
 	})
 }
 
-// RequireCSRF enforces the signed double-submit pattern on unsafe methods: the
-// header must equal the cookie and both must carry a valid signature.
 func (s *Sessions) RequireCSRF(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet, http.MethodHead, http.MethodOptions:
-			next.ServeHTTP(w, r)
-			return
-		}
-		cookie, err := r.Cookie(CSRFCookie)
-		header := r.Header.Get(CSRFHeader)
-		if err != nil || cookie.Value == "" || !s.ValidCSRFToken(cookie.Value) || !s.ValidCSRFToken(header) ||
-			subtle.ConstantTimeCompare([]byte(header), []byte(cookie.Value)) != 1 {
-			httputil.WriteError(w, http.StatusForbidden, "CSRF token invalid.")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	return middleware.RequireCSRF(s.cfg.CookieSecret)(next)
 }

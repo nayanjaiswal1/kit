@@ -4,9 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { forwardSetCookies } from "./set-cookie";
 
-// Server-side client for a Go API that answers {data} / {error, fields} and
-// authenticates with access_token + csrf_token cookies. Copied from MindForge.
-
 export interface ActionResult<T = undefined> {
   ok?: boolean;
   data?: T;
@@ -15,10 +12,6 @@ export interface ActionResult<T = undefined> {
   status?: number;
 }
 
-/**
- * The backend could not be reached or answered 502/503/504. The session is
- * fine, so callers show a retryable error, never treat it as "logged out".
- */
 class BackendUnavailableError extends Error {
   constructor(detail: string) {
     super(`Backend unavailable: ${detail}`);
@@ -45,7 +38,6 @@ async function authHeaders(): Promise<Record<string, string>> {
   };
 }
 
-/** The API's validation errors say "validation failed"; show the first field message instead. */
 function actionErrorMessage(json: { error?: string; fields?: Record<string, string> }, fallback: string): string {
   if (json.error && json.error !== "validation failed") return json.error;
   const first = json.fields ? Object.values(json.fields)[0] : undefined;
@@ -53,7 +45,6 @@ function actionErrorMessage(json: { error?: string; fields?: Record<string, stri
 }
 
 async function get<T>(path: string): Promise<T> {
-  // authHeaders() reads cookies() first, which marks the render dynamic before baseURL() can throw at build time.
   const headers = await authHeaders();
   const res = await fetch(`${baseURL()}${path}`, { headers, cache: "no-store" }).catch((err: unknown) => {
     throw new BackendUnavailableError(`GET ${path}: ${err instanceof Error ? err.message : "network error"}`);
@@ -66,15 +57,12 @@ async function get<T>(path: string): Promise<T> {
   return body.data as T;
 }
 
-/** Server-component read: throws on error (error.tsx shows it), 401 → /login, 404 → not-found. Deduped per request. */
 export const apiGet = cache(get) as <T>(path: string) => Promise<T>;
 
-/** Like apiGet, but returns the error instead of throwing (for reads whose failure is expected, e.g. 422). */
 export async function apiTry<T>(path: string): Promise<ActionResult<T>> {
   return apiAction<T>("GET", path);
 }
 
-/** Server-action call: never throws; returns {ok,data} or {error,fieldErrors,status}. */
 export async function apiAction<T = undefined>(
   method: "GET" | "POST" | "DELETE",
   path: string,
@@ -99,10 +87,6 @@ export async function apiAction<T = undefined>(
   return { ok: true, data: json.data };
 }
 
-/**
- * POST for flows that mint or clear session cookies (login, OAuth exchange,
- * logout): forwards the backend's Set-Cookie onto the browser response.
- */
 export async function authPost(path: string, payload?: unknown): Promise<ActionResult> {
   let res: Response;
   try {

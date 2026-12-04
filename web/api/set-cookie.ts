@@ -1,16 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 
-// ─────────────────────────────────────────────
-// Forward Set-Cookie headers from a backend response onto the browser.
-//
-// Server actions fetch the Go API server-to-server, so the Set-Cookie headers
-// the API issues (access_token, refresh_token) never reach the browser on their
-// own. We parse them here and re-emit them through Next's cookie store so the
-// httpOnly auth cookies land on the user's browser with their original
-// attributes (Path, Max-Age, HttpOnly, Secure, SameSite) intact.
-// ─────────────────────────────────────────────
-
 type SameSite = "lax" | "strict" | "none";
 
 interface ParsedCookie {
@@ -61,8 +51,6 @@ function parseSetCookie(raw: string): ParsedCookie | null {
       case "path":
         options.path = attr;
         break;
-      // Domain intentionally omitted — strip it so cookies land on the
-      // frontend's origin (first-party), not the backend's domain.
       case "max-age": {
         const seconds = Number(attr);
         if (!Number.isNaN(seconds)) options.maxAge = seconds;
@@ -89,8 +77,6 @@ function parseSetCookie(raw: string): ParsedCookie | null {
 }
 
 export async function forwardSetCookies(headers: Headers): Promise<void> {
-  // getSetCookie() is the only API that returns multiple Set-Cookie headers
-  // unfolded. It exists on undici's Headers (Node runtime) — guard for safety.
   const accessor = (headers as Headers & { getSetCookie?: () => string[] })
     .getSetCookie;
   const rawCookies = typeof accessor === "function" ? accessor.call(headers) : [];

@@ -8,16 +8,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Querier is satisfied by *pgxpool.Pool, pgx.Tx and any DBTX wrapper.
 type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// Keyset describes one paged list query. Select is a complete SELECT ... WHERE
-// (it must already contain a WHERE, even if only "TRUE") using its own $1..$n
-// placeholders for Args; Query appends the cursor condition, the newest-first
-// ORDER BY and the LIMIT. TimeCol and IDCol are the (already table-qualified)
-// sort columns; IDCast is the SQL type of IDCol ("uuid" when empty).
 type Keyset[T any] struct {
 	Select  string
 	Args    []any
@@ -28,8 +22,6 @@ type Keyset[T any] struct {
 	Key     func(T) (time.Time, string)
 }
 
-// Query runs the keyset page for p. This is the single place that knows how a
-// cursor becomes SQL, so list endpoints only supply their query and row scanner.
 func Query[T any](ctx context.Context, db Querier, p Params, k Keyset[T]) (Page[T], error) {
 	sql, args := k.Select, append([]any(nil), k.Args...)
 	if p.After != nil {

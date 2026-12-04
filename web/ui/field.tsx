@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Label } from "./label";
 
-/** Label + control + hint/error, wired with ids so screen readers announce the error. */
 export function Field({
   id,
   label,

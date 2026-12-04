@@ -12,17 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// MigrateConfig names what the runner needs from its caller, so the runner
-// carries no application-specific names.
 type MigrateConfig struct {
-	FS     fs.FS  // contains *.sql at its root; *.down.sql is skipped
-	Table  string // tracking table, e.g. "schema_migrations" (trusted, not user input)
-	LockID int64  // pg_advisory_lock key serialising concurrent runners
+	FS     fs.FS
+	Table  string
+	LockID int64
 }
 
-// Migrate applies every not-yet-recorded *.sql file in lexical order, each in
-// its own transaction together with its tracking row. One runner at a time:
-// replicas booting together wait on the advisory lock.
 func Migrate(ctx context.Context, pool *pgxpool.Pool, mc MigrateConfig) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {

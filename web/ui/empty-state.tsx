@@ -1,7 +1,6 @@
 import type * as React from "react";
 import { cn } from "../lib/utils";
 
-/** Empty list or screen: icon, title, one sentence, and the next action. */
 export function EmptyState({
   icon,
   title,

@@ -76,13 +76,12 @@ func TestSessionRotationReuseAndLogout(t *testing.T) {
 	if code != http.StatusOK || second[RefreshCookie] == first[RefreshCookie] {
 		t.Fatalf("rotate: code %d, token changed %v", code, second[RefreshCookie] != first[RefreshCookie])
 	}
-	// A second tab replaying the old token inside the grace window gets the same successor.
+
 	code, replay := refresh(s, first)
 	if code != http.StatusOK || replay[RefreshCookie] != second[RefreshCookie] {
 		t.Fatalf("grace replay: code %d, same successor %v", code, replay[RefreshCookie] == second[RefreshCookie])
 	}
 
-	// Outside the grace window a replay is theft: the whole family dies.
 	dbtest.Exec(t, s.pool, `UPDATE sessions SET rotated_at = now() - interval '1 hour' WHERE rotated_at IS NOT NULL`)
 	if code, _ := refresh(s, first); code != http.StatusUnauthorized {
 		t.Fatalf("stale replay: got %d", code)
@@ -91,7 +90,6 @@ func TestSessionRotationReuseAndLogout(t *testing.T) {
 		t.Fatalf("access after family revoke: got %d", code)
 	}
 
-	// Logout revokes at once, even though the access JWT has not expired.
 	rec = httptest.NewRecorder()
 	if err := s.Start(context.Background(), rec, testUser); err != nil {
 		t.Fatal(err)
@@ -109,8 +107,8 @@ func TestSessionRotationReuseAndLogout(t *testing.T) {
 
 func TestCSRFRequiresMatchingSignedToken(t *testing.T) {
 	s := newTestSessions(t)
-	tok, _ := s.CreateCSRFToken()
-	other, _ := s.CreateCSRFToken()
+	tok := s.CreateCSRFToken()
+	other := s.CreateCSRFToken()
 	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
 	for _, c := range []struct {
 		cookie, header string

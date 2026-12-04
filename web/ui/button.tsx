@@ -3,8 +3,6 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
-// Focus ring is intentionally NOT declared here — globals.css :focus-visible
-// owns the brand focus ring for every interactive element. Do not re-add it.
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
@@ -19,7 +17,6 @@ const buttonVariants = cva(
         unstyled: "",
       },
       size: {
-        // Below lg every size is a 44px touch target; desktop keeps the compact sizes.
         default: "h-11 px-5 py-2.5 lg:h-10",
         sm: "h-11 px-3 lg:h-9",
         lg: "h-11 px-8",
@@ -41,8 +38,6 @@ interface ButtonProps
 
 function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
-  // "unstyled" adds no base classes: for custom-looking controls (tabs, tree rows, cells)
-  // that own their sizing/typography but should still go through the shared Button.
   if (variant === "unstyled") return <Comp className={className} {...props} />;
   return <Comp className={cn(buttonVariants({ variant, size }), className)} {...props} />;
 }

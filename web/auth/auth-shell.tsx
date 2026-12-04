@@ -1,10 +1,5 @@
 import type * as React from "react";
 
-/**
- * Split sign-in layout (adapted from MindForge's AuthPageShell): the product's
- * brand panel on the left from lg up, the form column on the right. Below lg
- * only the form column shows, with the brand mark on top.
- */
 export function AuthPageShell({
   brand,
   panel,
@@ -13,9 +8,7 @@ export function AuthPageShell({
   children,
   footer,
 }: {
-  /** Small brand mark, shown on top of the form column below lg. */
   brand: React.ReactNode;
-  /** Brand panel content (lg and up). */
   panel: React.ReactNode;
   title: string;
   description?: React.ReactNode;
