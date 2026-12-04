@@ -26,7 +26,9 @@ One repo, one version: tag `vX.Y.Z` is both the Go module version
 
 ## Access (private repo)
 
-Builds read kit with the read-only deploy key `KIT_DEPLOY_KEY` (secret in each app repo, Jenkins
-credential `kit-deploy-key` on the ideapad). Apps depend on `git+ssh://git@github.com/nayanjaiswal1/kit.git#vX.Y.Z`
+Builds read kit with the read-only deploy key `KIT_DEPLOY_KEY` (Actions and Dependabot secret in each
+app repo; Jenkins credential `kit-deploy-key` on the ideapad). Workflows call
+`nayanjaiswal1/kit/.github/actions/access@<sha>` after checkout; Docker builds take the key as the
+BuildKit secret `kit_deploy_key`. Apps depend on `git+ssh://git@github.com/nayanjaiswal1/kit.git#vX.Y.Z`
 and set `GOPRIVATE=github.com/nayanjaiswal1/*`. Locally, git maps ssh to https so your normal GitHub
 login is used: `git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"`.
