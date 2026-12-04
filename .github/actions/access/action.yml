@@ -1,0 +1,30 @@
+name: kit access
+description: >-
+  Gives the rest of this job read access to the private kit repo (Go module and npm git dependency)
+  through the read-only deploy key. Job-scoped: the key lives in $RUNNER_TEMP and the git/go settings
+  in $GITHUB_ENV, so nothing persists on a self-hosted runner.
+inputs:
+  deploy-key:
+    description: Private half of kit's read-only deploy key (the KIT_DEPLOY_KEY secret).
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        KEY: ${{ inputs.deploy-key }}
+      run: |
+        set -euo pipefail
+        if [ -z "$KEY" ]; then echo "::error::KIT_DEPLOY_KEY is empty (Dependabot runs need it as a Dependabot secret too)"; exit 1; fi
+        dir="$RUNNER_TEMP/kit-access"
+        mkdir -p "$dir" && chmod 700 "$dir"
+        printf '%s\n' "$KEY" > "$dir/key" && chmod 600 "$dir/key"
+        # GitHub's published host key, so the first connection cannot be intercepted.
+        echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$dir/known_hosts"
+        {
+          echo "GOPRIVATE=github.com/nayanjaiswal1/*"
+          echo "GIT_SSH_COMMAND=ssh -i $dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$dir/known_hosts"
+          echo "GIT_CONFIG_COUNT=1"
+          echo "GIT_CONFIG_KEY_0=url.ssh://git@github.com/nayanjaiswal1/kit.insteadOf"
+          echo "GIT_CONFIG_VALUE_0=https://github.com/nayanjaiswal1/kit"
+        } >> "$GITHUB_ENV"
