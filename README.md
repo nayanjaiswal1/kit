@@ -37,10 +37,15 @@ If something is only used by one app and has product rules in it, it stays in th
 go get github.com/nayanjaiswal1/kit@latest
 ```
 
-The repo is private: set `GOPRIVATE=github.com/nayanjaiswal1/*` and make sure git can
-read it (`gh auth setup-git` locally; a token in CI and Docker builds).
+The repo is private. Builds read it with the read-only deploy key in the `KIT_DEPLOY_KEY`
+secret (see each app's `scripts/kit-access.sh`). On your machine, once:
 
-Frontend: add `"@nayanjaiswal1/kit": "git+https://github.com/nayanjaiswal1/kit.git#v0.X.Y"` to
+```sh
+go env -w GOPRIVATE=github.com/nayanjaiswal1/*
+git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"   # use your normal GitHub login
+```
+
+Frontend: add `"@nayanjaiswal1/kit": "git+ssh://git@github.com/nayanjaiswal1/kit.git#v0.X.Y"` to
 `package.json`, then:
 
 - `next.config.ts`: `transpilePackages: ["@nayanjaiswal1/kit"]`
@@ -96,10 +101,12 @@ go work init ./kit ./mindforge/backend ./shiplog/backend
 ```
 
 Now Go edits in `kit/` are picked up by both apps immediately, no tag needed. For the
-frontend, `bun link` in `kit/`, then `bun link @nayanjaiswal1/kit` in the app.
+frontend, copy `kit/package.json` and `kit/web` into the app's `node_modules/@nayanjaiswal1/kit/`
+(a `bun link` symlink points outside the app, which Turbopack refuses to build).
 `go.work` is never committed. When the fix is done:
 
-1. PR + merge in `kit`, then tag: `git tag v0.X.Y && git push --tags`.
+1. PR in `kit` (Conventional Commit title, CI green, approved), squash-merge.
+   release-please opens a release PR; merging it tags `v0.X.Y` and writes CHANGELOG.md.
 2. In each app: `go get github.com/nayanjaiswal1/kit@v0.X.Y && go mod tidy` and bump the `#v0.X.Y`
    in `frontend/package.json`, open a PR.
 
