@@ -100,6 +100,12 @@ word is padded with two leading spaces and one trailing space. Use it when the m
 
 ## redistest
 
-Starts a throwaway Redis container per test, for real Lua, TTL and MULTI behaviour. Docker is required, and
-the tests never skip silently. A container that reports ready but cannot be reached is replaced, up to a
-few attempts, because that happens on loaded CI daemons.
+`redistest.New(t)` gives each test its own empty Redis logical database, for real Lua, TTL and MULTI behaviour.
+All tests share one server: `TESTREDIS_URL` (local hosts only, like `TESTDB_URL`), or else a reused container
+`kit-testredis` started with 1024 databases. Starting a container per test cost seconds each and, with many test
+processes at once, timed out the Docker daemon. A counter in database 0 hands out databases 1..N-1 across
+processes; each is flushed when handed out and again after the test. Pub/Sub channels are server-wide, so two
+tests that subscribe to the same channel can see each other's messages. Docker (or `TESTREDIS_URL`) is required
+and the tests never skip silently. A container that fails to start is retried a few times, because that happens on
+loaded CI daemons. `dbtest.PrepareDocker()` sets the Docker environment both helpers need (Ryuk off so a reused
+container outlives the first process, the Windows named pipe).
