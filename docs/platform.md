@@ -6,7 +6,7 @@ Storage, configuration, rate limiting, outbound-network safety and test helpers.
 
 - `Connect(ctx, url, opts...)`:
   - waits up to a minute for Postgres instead of failing on the first refusal;
-  - defaults to 25 connections (unless the URL sets `pool_max_conns`), 2 kept warm, one-hour lifetime;
+  - defaults to 25 connections, 2 kept warm, a one-hour lifetime and a 30-minute idle timeout; the URL overrides each with `pool_max_conns`, `pool_min_conns`, `pool_max_conn_lifetime` and `pool_max_conn_idle_time`;
   - defaults `statement_timeout` to 60s (unless the URL sets it), so a runaway query cannot hold a connection;
   - `WithTracer` attaches a pgx tracer (`metrics.Set.Tracer()`), and `OnPool` runs hooks on the new pool
     (`metrics.Set.RegisterPool`).
