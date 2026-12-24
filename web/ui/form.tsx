@@ -79,8 +79,10 @@ function FormItem({ className, ...props }: React.ComponentProps<"div">) {
 
 function FormLabel({
   className,
+  required,
+  children,
   ...props
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label> & { required?: boolean }) {
   const { error, formItemId } = useFormField();
   return (
     <Label
@@ -89,7 +91,15 @@ function FormLabel({
       data-slot="form-label"
       htmlFor={formItemId}
       {...props}
-    />
+    >
+      {children}
+      {required && (
+        <>
+          <span aria-hidden className="text-destructive">*</span>
+          <span className="sr-only">(required)</span>
+        </>
+      )}
+    </Label>
   );
 }
 
