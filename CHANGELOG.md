@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/nayanjaiswal1/kit/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **redistest:** one shared Redis server, a private database per test ([#14](https://github.com/nayanjaiswal1/kit/issues/14)) ([f22793a](https://github.com/nayanjaiswal1/kit/commit/f22793a40ee0176cb72c9767cfabde74ee1daec0))
+* storage ErrObjectNotFound, DebouncedSaver keeps a quick revert in flight ([#16](https://github.com/nayanjaiswal1/kit/issues/16)) ([b110f0b](https://github.com/nayanjaiswal1/kit/commit/b110f0bd70b951de21b1c387eb875729f83854ae))
+
 ## [0.4.0](https://github.com/nayanjaiswal1/kit/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 
