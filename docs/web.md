@@ -120,7 +120,8 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
   `pagination.MaxLimit`).
 - `DebouncedSaver`: saves a settings-like record with the fewest requests. Changes in quick succession are merged
   (the last value per field wins) and sent after `delayMs` of quiet, or after `maxWaitMs` at most. A field that
-  already holds the value is not sent. One request is in flight at a time; what is typed meanwhile goes in the
+  already holds the value is not sent; "already holds" means the value in flight first, then the last one saved,
+  then the caller's baseline, so turning a toggle off and quickly back on sends both. One request is in flight at a time; what is typed meanwhile goes in the
   next one. On a rejected send, `onError` receives what that request held, and the saver forgets what it
   believed was saved. Suits a partial `PUT`.
 - `EditorEcho`: tells an editor's own typing, echoing back through React, apart from an outside change (reset,
