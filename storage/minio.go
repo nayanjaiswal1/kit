@@ -98,7 +98,7 @@ func (m *MinioClient) Download(ctx context.Context, key string) ([]byte, error) 
 	defer obj.Close()
 	data, err := io.ReadAll(obj)
 	if err != nil {
-		return nil, fmt.Errorf("storage: read %q: %w", key, err)
+		return nil, fmt.Errorf("storage: read %q: %w", key, readErr(err))
 	}
 	return data, nil
 }
@@ -187,7 +187,7 @@ func (m *PrivateMinioClient) Download(ctx context.Context, key string) ([]byte, 
 	defer obj.Close()
 	data, err := io.ReadAll(obj)
 	if err != nil {
-		return nil, fmt.Errorf("storage: private read %q: %w", key, err)
+		return nil, fmt.Errorf("storage: private read %q: %w", key, readErr(err))
 	}
 	return data, nil
 }
@@ -208,4 +208,11 @@ func (m *PrivateMinioClient) List(ctx context.Context, prefix string) ([]Private
 		out = append(out, PrivateObject{Key: obj.Key, LastModified: obj.LastModified})
 	}
 	return out, nil
+}
+
+func readErr(err error) error {
+	if minio.ToErrorResponse(err).Code == "NoSuchKey" {
+		return ErrObjectNotFound
+	}
+	return err
 }

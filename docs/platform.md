@@ -50,6 +50,8 @@ S3-compatible object storage (MinIO client), configured with `storage.Config`.
   endpoint, so the signed host is the one browsers reach.
 - `PrivateMinioClient` (private bucket, no public policy): upload, download, delete, list by prefix.
 - `NoopClient` / `NoopPrivateClient` stand in when storage is not configured. Reads return `ErrStorageUnavailable`.
+- `Download` of a key that does not exist wraps `ErrObjectNotFound`, so a caller can tell a missing object (data
+  to restore) from an outage (retry).
 
 ## envconf
 
