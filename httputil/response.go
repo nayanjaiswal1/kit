@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"sync/atomic"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func writeEnvelope(w http.ResponseWriter, status int, body any) {
@@ -125,8 +127,25 @@ func WriteDomainError(w http.ResponseWriter, err error, specs map[error]ErrSpec,
 		WriteError(w, spec.Status, msg)
 		return
 	}
+	if IsMalformedID(err) {
+		WriteError(w, http.StatusNotFound, "Not found.")
+		return
+	}
 	slog.Error("httputil: unhandled domain error", "error", err)
 	WriteError(w, http.StatusInternalServerError, fallbackMessage)
+}
+
+func IsMalformedID(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "22P02"
+}
+
+func NotFound(w http.ResponseWriter, _ *http.Request) {
+	WriteError(w, http.StatusNotFound, "Not found.")
+}
+
+func MethodNotAllowed(w http.ResponseWriter, _ *http.Request) {
+	WriteError(w, http.StatusMethodNotAllowed, "Method not allowed.")
 }
 
 func WriteErrorWithData(w http.ResponseWriter, status int, message string, data any) {

@@ -32,6 +32,7 @@ export function FormInputField<TValues extends FieldValues>({
   description,
   serverError,
   type,
+  required,
   ...inputProps
 }: FormInputFieldProps<TValues>) {
   return (
@@ -40,12 +41,12 @@ export function FormInputField<TValues extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className={hideLabel ? "sr-only" : undefined}>{label}</FormLabel>
+          <FormLabel className={hideLabel ? "sr-only" : undefined} required={required}>{label}</FormLabel>
           <FormControl>
             {type === "password" ? (
-              <PasswordInput {...inputProps} {...field} />
+              <PasswordInput aria-required={required || undefined} {...inputProps} {...field} />
             ) : (
-              <Input type={type} {...inputProps} {...field} />
+              <Input aria-required={required || undefined} type={type} {...inputProps} {...field} />
             )}
           </FormControl>
           {description && <FormDescription>{description}</FormDescription>}

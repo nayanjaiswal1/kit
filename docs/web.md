@@ -62,11 +62,16 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
 - Forms: `Form` is react-hook-form's `FormProvider`. `FormField` wires a field to RHF's `Controller` and gives
   `FormLabel`, `FormControl` and `FormMessage` the id and error wiring (`aria-describedby`, `aria-invalid`) through
   context, so they need no props. The `Form*Field` wrappers cover input, textarea, select, checkbox, switch and
-  slider; `hideLabel` keeps the label for screen readers only. `TagInput` takes its `id` from `FormControl`:
+  slider; `hideLabel` keeps the label for screen readers only. `required` on `FormLabel` (and the input, textarea
+  and select wrappers) draws a red `*` hidden from screen readers, adds "(required)" for them, and sets
+  `aria-required` on the control. `FormSelectField` names its trigger with the label and renders the selected
+  option's label itself, so the value shows before hydration. `TagInput` takes its `id` from `FormControl`:
   Enter or `,` commits a tag, and Backspace on an empty draft removes the last one.
 
 ## Components
 
+- `HoverCardTrigger` opens on pointer hover only: keyboard focus no longer pops the card over the page (a link
+  trigger stays a plain link for keyboard users).
 - `PageHeader` / `PageHeaderSkeleton`: the skeleton uses the same `.page-header` row and title block, so heights
   match. Pass `descriptionWidth={null}` when the real page has no description.
 - `SegmentedTabs` keeps the active tab in `?<param>=` using `replaceState` and supports arrow, Home and End keys.

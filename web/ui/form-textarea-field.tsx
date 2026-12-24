@@ -28,6 +28,7 @@ export function FormTextareaField<TValues extends FieldValues>({
   label,
   description,
   serverError,
+  required,
   ...textareaProps
 }: FormTextareaFieldProps<TValues>) {
   return (
@@ -36,9 +37,9 @@ export function FormTextareaField<TValues extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem>
-          {label && <FormLabel>{label}</FormLabel>}
+          {label && <FormLabel required={required}>{label}</FormLabel>}
           <FormControl>
-            <Textarea {...textareaProps} {...field} />
+            <Textarea aria-required={required || undefined} {...textareaProps} {...field} />
           </FormControl>
           {description && <FormDescription>{description}</FormDescription>}
           <FormMessage>{serverError}</FormMessage>
