@@ -1,6 +1,6 @@
 {
   "name": "@nayanjaiswal1/kit",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Shared Next.js UI primitives, API client and auth flow for our products (TypeScript source; consumers transpile it).",
   "type": "module",

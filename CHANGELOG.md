@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/nayanjaiswal1/kit/compare/v0.5.1...v0.5.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ui:** give outline buttons and off switches a visible edge ([#21](https://github.com/nayanjaiswal1/kit/issues/21)) ([dfbd33b](https://github.com/nayanjaiswal1/kit/commit/dfbd33b00ee8c661bd1a93258fd29bbb580de378))
+
 ## [0.5.1](https://github.com/nayanjaiswal1/kit/compare/v0.5.0...v0.5.1) (2026-12-26)
 
 
