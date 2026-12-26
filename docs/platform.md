@@ -19,6 +19,8 @@ Storage, configuration, rate limiting, outbound-network safety and test helpers.
   - It refuses to run when the database has applied files this release does not ship, older than its newest file
     (`Diverged`). That database was built from another migration chain. Newer unknown files are allowed, so
     rolling back a release still boots.
+  - With nothing pending it only reads the tracking table, so an app may start as a role that cannot change the
+    schema (`SELECT` on that table is enough). A pending file then fails: run migrations as the owner first.
   - The table name is trusted configuration, never user input.
 - `Hash(fsys)` fingerprints a migrations directory.
 - Test databases. Both refuse a URL whose host is not local, or that points at `DATABASE_URL` (`CheckURL`):
