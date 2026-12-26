@@ -54,6 +54,7 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
   `overflow-hidden` parent menu cannot clip them.
 - Controls are 44px tall below `lg` (WCAG 2.5.5); `touch-target` gives small icon buttons the same hit area.
 - `Button variant="outline"` uses `--color-input`, the same edge as text fields, so its boundary meets WCAG 1.4.11 (3:1).
+- `Switch` uses `--color-input` for its off track, so an off switch is still visible (3:1).
 - `Button variant="unstyled"` adds no classes, for custom controls. `Badge variant="outline"` is neutral, so callers
   can layer their own semantic class on it.
 - `Toaster` follows the page theme: `data-theme` or a `dark`/`light` class on `<html>`, watched for changes, otherwise
