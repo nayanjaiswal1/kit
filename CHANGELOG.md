@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/nayanjaiswal1/kit/compare/v0.5.0...v0.5.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **db:** start with a role that cannot create tables ([#19](https://github.com/nayanjaiswal1/kit/issues/19)) ([b12b61b](https://github.com/nayanjaiswal1/kit/commit/b12b61b005802d5d4d81ef1f6591c485661a62d8))
+
 ## [0.5.0](https://github.com/nayanjaiswal1/kit/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
