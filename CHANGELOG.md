@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/nayanjaiswal1/kit/compare/v0.5.2...v0.5.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **llm:** read Claude's answer when the model thinks first ([#23](https://github.com/nayanjaiswal1/kit/issues/23)) ([189c7eb](https://github.com/nayanjaiswal1/kit/commit/189c7ebd91b1b6aeb7e52d6854645bb269314fcb))
+
 ## [0.5.2](https://github.com/nayanjaiswal1/kit/compare/v0.5.1...v0.5.2) (2026-12-26)
 
 
