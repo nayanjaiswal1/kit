@@ -7,11 +7,27 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
 )
 
 const anthropicAPIURL = "https://api.anthropic.com/v1/messages"
 const anthropicCountTokensURL = anthropicAPIURL + "/count_tokens"
 const anthropicVersion = "2023-06-01"
+
+const anthropicThinkingRoom = 4096
+
+var anthropicGeneration = regexp.MustCompile(`^claude-[a-z]+-(\d+)(?:-|$)`)
+
+func anthropicThinks(model string) bool {
+	m := anthropicGeneration.FindStringSubmatch(model)
+	if m == nil {
+		return false
+	}
+	major, err := strconv.Atoi(m[1])
+	return err == nil && major >= 5
+}
 
 type AnthropicProvider struct {
 	apiKey string
@@ -52,10 +68,15 @@ type anthropicImageSource struct {
 }
 
 type anthropicRequest struct {
-	Model     string             `json:"model"`
-	MaxTokens int                `json:"max_tokens"`
-	System    string             `json:"system,omitempty"`
-	Messages  []anthropicMessage `json:"messages"`
+	Model        string                 `json:"model"`
+	MaxTokens    int                    `json:"max_tokens"`
+	System       string                 `json:"system,omitempty"`
+	Messages     []anthropicMessage     `json:"messages"`
+	OutputConfig *anthropicOutputConfig `json:"output_config,omitempty"`
+}
+
+type anthropicOutputConfig struct {
+	Effort string `json:"effort"`
 }
 
 type anthropicResponse struct {
@@ -101,6 +122,10 @@ func (p *AnthropicProvider) Complete(ctx context.Context, req CompletionRequest)
 			{Role: "user", Content: content},
 		},
 	}
+	if anthropicThinks(p.model) {
+		body.MaxTokens += anthropicThinkingRoom
+		body.OutputConfig = &anthropicOutputConfig{Effort: "low"}
+	}
 
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -139,12 +164,18 @@ func (p *AnthropicProvider) Complete(ctx context.Context, req CompletionRequest)
 		return CompletionResponse{}, fmt.Errorf("ai: anthropic api error [%s]: %s", ar.Error.Type, ar.Error.Message)
 	}
 
-	if len(ar.Content) == 0 {
+	var text strings.Builder
+	for _, block := range ar.Content {
+		if block.Type == "text" {
+			text.WriteString(block.Text)
+		}
+	}
+	if text.Len() == 0 {
 		return CompletionResponse{}, fmt.Errorf("ai: anthropic empty response")
 	}
 
 	return CompletionResponse{
-		Content: ar.Content[0].Text,
+		Content: text.String(),
 		Model:   ar.Model,
 		Usage: UsageStats{
 			InputTokens:  ar.Usage.InputTokens,

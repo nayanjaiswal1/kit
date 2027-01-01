@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"io"
 	"time"
 )
@@ -19,6 +20,8 @@ type StorageClient interface {
 }
 
 var ErrStorageUnavailable = errStorageUnavailable{}
+
+var ErrObjectNotFound = errors.New("storage: object not found")
 
 type errStorageUnavailable struct{}
 

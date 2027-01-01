@@ -74,4 +74,23 @@ describe("DebouncedSaver", () => {
     expect(failed).toEqual([{ view: "table" }]);
     expect(sent).toEqual([{ view: "table" }, { group: "topic" }]);
   });
+  it("sends a change back to the original value made while the first change is still in flight", async () => {
+    const sent: Partial<Prefs>[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const saver = new DebouncedSaver<Prefs>(
+      async (changes) => {
+        sent.push(changes);
+        if (sent.length === 1) await gate;
+        return { ok: true };
+      },
+      { delayMs: 400 },
+    );
+    saver.queue({ view: "table" }, { view: "list" });
+    await advance(400);
+    saver.queue({ view: "list" }, { view: "list" });
+    release();
+    await advance(400);
+    expect(sent).toEqual([{ view: "table" }, { view: "list" }]);
+  });
 });

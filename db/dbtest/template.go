@@ -85,12 +85,7 @@ func (tp *Template) setup(ctx context.Context) error {
 		tp.maint = raw
 		return tp.ensureTemplate(ctx)
 	}
-	if _, set := os.LookupEnv("TESTCONTAINERS_RYUK_DISABLED"); !set {
-		_ = os.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
-	}
-	if _, set := os.LookupEnv("DOCKER_HOST"); !set && runtime.GOOS == "windows" {
-		_ = os.Setenv("DOCKER_HOST", windowsDockerHost)
-	}
+	PrepareDocker()
 	c, err := tcpostgres.Run(ctx, postgresImage,
 		testcontainers.WithReuseByName(tp.Container),
 		tcpostgres.BasicWaitStrategies(),
@@ -153,6 +148,15 @@ func (tp *Template) ensureTemplate(ctx context.Context) error {
 		return fmt.Errorf("publish template: %w", err)
 	}
 	return nil
+}
+
+func PrepareDocker() {
+	if _, set := os.LookupEnv("TESTCONTAINERS_RYUK_DISABLED"); !set {
+		_ = os.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
+	}
+	if _, set := os.LookupEnv("DOCKER_HOST"); !set && runtime.GOOS == "windows" {
+		_ = os.Setenv("DOCKER_HOST", windowsDockerHost)
+	}
 }
 
 func withDatabase(dsn, name string) (string, error) {
