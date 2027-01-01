@@ -9,7 +9,10 @@ Request handling: response envelopes, middleware, pagination and the MCP transpo
   `fields` for validation errors.
 - `DecodeJSON` enforces its own body cap, independent of `MaxBody`, which skips multipart requests. It
   answers 413 when over the cap and 400 when malformed.
-- `DomainErrorWriter` maps sentinel errors to responses in one table per package.
+- `DomainErrorWriter` maps sentinel errors to responses in one table per package. An unmapped Postgres
+  `22P02` (a malformed id such as `not-a-uuid` in the path) answers 404 `Not found.`, not 500.
+- `NotFound` and `MethodNotAllowed` are JSON handlers for a chi router's `NotFound` / `MethodNotAllowed`, so
+  unknown API routes answer `{"error": ...}` instead of plain text.
 - `CSVCell` prefixes cells that start with `= + - @ \t \r` with an apostrophe (OWASP CSV injection).
 
 ## middleware
