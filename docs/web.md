@@ -53,6 +53,8 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
   because Radix focuses the container on open and the ring would box the whole menu. Submenus are portaled, so an
   `overflow-hidden` parent menu cannot clip them.
 - Controls are 44px tall below `lg` (WCAG 2.5.5); `touch-target` gives small icon buttons the same hit area.
+- `Button variant="outline"` uses `--color-input`, the same edge as text fields, so its boundary meets WCAG 1.4.11 (3:1).
+- `Switch` uses `--color-input` for its off track, so an off switch is still visible (3:1).
 - `Button variant="unstyled"` adds no classes, for custom controls. `Badge variant="outline"` is neutral, so callers
   can layer their own semantic class on it.
 - `Toaster` follows the page theme: `data-theme` or a `dark`/`light` class on `<html>`, watched for changes, otherwise
@@ -62,11 +64,16 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
 - Forms: `Form` is react-hook-form's `FormProvider`. `FormField` wires a field to RHF's `Controller` and gives
   `FormLabel`, `FormControl` and `FormMessage` the id and error wiring (`aria-describedby`, `aria-invalid`) through
   context, so they need no props. The `Form*Field` wrappers cover input, textarea, select, checkbox, switch and
-  slider; `hideLabel` keeps the label for screen readers only. `TagInput` takes its `id` from `FormControl`:
+  slider; `hideLabel` keeps the label for screen readers only. `required` on `FormLabel` (and the input, textarea
+  and select wrappers) draws a red `*` hidden from screen readers, adds "(required)" for them, and sets
+  `aria-required` on the control. `FormSelectField` names its trigger with the label and renders the selected
+  option's label itself, so the value shows before hydration. `TagInput` takes its `id` from `FormControl`:
   Enter or `,` commits a tag, and Backspace on an empty draft removes the last one.
 
 ## Components
 
+- `HoverCardTrigger` opens on pointer hover only: keyboard focus no longer pops the card over the page (a link
+  trigger stays a plain link for keyboard users).
 - `PageHeader` / `PageHeaderSkeleton`: the skeleton uses the same `.page-header` row and title block, so heights
   match. Pass `descriptionWidth={null}` when the real page has no description.
 - `SegmentedTabs` keeps the active tab in `?<param>=` using `replaceState` and supports arrow, Home and End keys.
@@ -120,7 +127,8 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
   `pagination.MaxLimit`).
 - `DebouncedSaver`: saves a settings-like record with the fewest requests. Changes in quick succession are merged
   (the last value per field wins) and sent after `delayMs` of quiet, or after `maxWaitMs` at most. A field that
-  already holds the value is not sent. One request is in flight at a time; what is typed meanwhile goes in the
+  already holds the value is not sent; "already holds" means the value in flight first, then the last one saved,
+  then the caller's baseline, so turning a toggle off and quickly back on sends both. One request is in flight at a time; what is typed meanwhile goes in the
   next one. On a rejected send, `onError` receives what that request held, and the saver forgets what it
   believed was saved. Suits a partial `PUT`.
 - `EditorEcho`: tells an editor's own typing, echoing back through React, apart from an outside change (reset,
