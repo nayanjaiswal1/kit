@@ -19,6 +19,8 @@ Storage, configuration, rate limiting, outbound-network safety and test helpers.
   - It refuses to run when the database has applied files this release does not ship, older than its newest file
     (`Diverged`). That database was built from another migration chain. Newer unknown files are allowed, so
     rolling back a release still boots.
+  - With nothing pending it only reads the tracking table, so an app may start as a role that cannot change the
+    schema (`SELECT` on that table is enough). A pending file then fails: run migrations as the owner first.
   - The table name is trusted configuration, never user input.
 - `Hash(fsys)` fingerprints a migrations directory.
 - Test databases. Both refuse a URL whose host is not local, or that points at `DATABASE_URL` (`CheckURL`):
@@ -50,6 +52,8 @@ S3-compatible object storage (MinIO client), configured with `storage.Config`.
   endpoint, so the signed host is the one browsers reach.
 - `PrivateMinioClient` (private bucket, no public policy): upload, download, delete, list by prefix.
 - `NoopClient` / `NoopPrivateClient` stand in when storage is not configured. Reads return `ErrStorageUnavailable`.
+- `Download` of a key that does not exist wraps `ErrObjectNotFound`, so a caller can tell a missing object (data
+  to restore) from an outage (retry).
 
 ## envconf
 
@@ -100,6 +104,12 @@ word is padded with two leading spaces and one trailing space. Use it when the m
 
 ## redistest
 
-Starts a throwaway Redis container per test, for real Lua, TTL and MULTI behaviour. Docker is required, and
-the tests never skip silently. A container that reports ready but cannot be reached is replaced, up to a
-few attempts, because that happens on loaded CI daemons.
+`redistest.New(t)` gives each test its own empty Redis logical database, for real Lua, TTL and MULTI behaviour.
+All tests share one server: `TESTREDIS_URL` (local hosts only, like `TESTDB_URL`), or else a reused container
+`kit-testredis` started with 1024 databases. Starting a container per test cost seconds each and, with many test
+processes at once, timed out the Docker daemon. A counter in database 0 hands out databases 1..N-1 across
+processes; each is flushed when handed out and again after the test. Pub/Sub channels are server-wide, so two
+tests that subscribe to the same channel can see each other's messages. Docker (or `TESTREDIS_URL`) is required
+and the tests never skip silently. A container that fails to start is retried a few times, because that happens on
+loaded CI daemons. `dbtest.PrepareDocker()` sets the Docker environment both helpers need (Ryuk off so a reused
+container outlives the first process, the Windows named pipe).

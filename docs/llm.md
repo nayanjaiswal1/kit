@@ -14,6 +14,9 @@ Provider-agnostic LLM calls, with per-user quota, a per-org budget and usage rec
 - `CompletionRequest.JSONMode` asks for JSON only. `Image` attaches one base64 image (no `data:` prefix)
   as a vision input. `Feature` names the calling feature for cost attribution; an empty one is recorded as `unknown`.
   For a message with an image, the message content is a list of parts instead of a string, which both APIs accept.
+- Claude 5 and later think before they answer, and thinking counts towards `max_tokens`. For those models the Anthropic
+  provider asks for low effort and adds 4,096 tokens to `MaxTokens`, so callers keep sizing it for the answer alone.
+  `Content` joins the text blocks only; an answer without text is an error. Older models get the request unchanged.
 - `CountTokens` prices a request without running it:
   - Anthropic: `/v1/messages/count_tokens`.
   - Gemini: the native `models/{model}:countTokens`, at the same URL minus the `/openai` suffix.

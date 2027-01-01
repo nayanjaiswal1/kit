@@ -57,9 +57,15 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool, mc MigrateConfig) error {
 	defer func() { _, _ = conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock($1)`, mc.LockID) }()
 
 	table := pgx.Identifier{mc.Table}.Sanitize()
-	if _, err := conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS `+table+` (
-		version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
-		return fmt.Errorf("migrate: tracking table: %w", err)
+	var tracked bool
+	if err := conn.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, table).Scan(&tracked); err != nil {
+		return fmt.Errorf("migrate: find tracking table: %w", err)
+	}
+	if !tracked {
+		if _, err := conn.Exec(ctx, `CREATE TABLE IF NOT EXISTS `+table+` (
+			version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
+			return fmt.Errorf("migrate: tracking table: %w", err)
+		}
 	}
 	entries, err := fs.ReadDir(mc.FS, ".")
 	if err != nil {
