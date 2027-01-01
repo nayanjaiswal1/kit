@@ -9,6 +9,7 @@ interface DebouncedSaverOptions<T> {
 export class DebouncedSaver<T extends object> {
   private pending: Partial<T> = {};
   private sent: Partial<T> = {};
+  private inflight: Partial<T> = {};
   private timer: ReturnType<typeof setTimeout> | null = null;
   private firstAt: number | null = null;
   private sending: Promise<void> | null = null;
@@ -25,7 +26,7 @@ export class DebouncedSaver<T extends object> {
 
   queue(changes: Partial<T>, saved: Partial<T> = {}): void {
     for (const key of Object.keys(changes) as (keyof T)[]) {
-      const known = key in this.sent ? this.sent[key] : saved[key];
+      const known = key in this.inflight ? this.inflight[key] : key in this.sent ? this.sent[key] : saved[key];
       if (changes[key] === known) {
         this.pending = Object.fromEntries(Object.entries(this.pending).filter(([k]) => k !== key)) as Partial<T>;
       } else {
@@ -63,12 +64,14 @@ export class DebouncedSaver<T extends object> {
       const changes = this.pending;
       this.pending = {};
       this.firstAt = null;
+      this.inflight = changes;
       let result: { ok: boolean; error?: string };
       try {
         result = await this.send(changes);
       } catch {
         result = { ok: false, error: "Couldn't reach the server." };
       }
+      this.inflight = {};
       if (result.ok) {
         this.sent = { ...this.sent, ...changes };
       } else {

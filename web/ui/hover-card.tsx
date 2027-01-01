@@ -5,7 +5,17 @@ import * as HoverCardPrimitive from "@radix-ui/react-hover-card";
 import { cn } from "../lib/utils";
 
 const HoverCard = HoverCardPrimitive.Root;
-const HoverCardTrigger = HoverCardPrimitive.Trigger;
+function HoverCardTrigger({ onFocus, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Trigger>) {
+  return (
+    <HoverCardPrimitive.Trigger
+      onFocus={(event) => {
+        onFocus?.(event);
+        event.preventDefault();
+      }}
+      {...props}
+    />
+  );
+}
 
 function HoverCardContent({
   className,
