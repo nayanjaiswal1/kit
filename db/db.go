@@ -15,6 +15,9 @@ import (
 const (
 	defaultMaxConns         = 25
 	defaultStatementTimeout = "60000"
+	defaultMinConns         = 2
+	defaultMaxConnLifetime  = time.Hour
+	defaultMaxConnIdleTime  = 30 * time.Minute
 	startupPingInterval     = 2 * time.Second
 	startupPingTimeout      = time.Minute
 )
@@ -41,9 +44,15 @@ func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 	if _, ok := cfg.ConnConfig.RuntimeParams["statement_timeout"]; !ok {
 		cfg.ConnConfig.RuntimeParams["statement_timeout"] = defaultStatementTimeout
 	}
-	cfg.MinConns = 2
-	cfg.MaxConnLifetime = time.Hour
-	cfg.MaxConnIdleTime = 30 * time.Minute
+	if !strings.Contains(databaseURL, "pool_min_conns") {
+		cfg.MinConns = defaultMinConns
+	}
+	if !strings.Contains(databaseURL, "pool_max_conn_lifetime") {
+		cfg.MaxConnLifetime = defaultMaxConnLifetime
+	}
+	if !strings.Contains(databaseURL, "pool_max_conn_idle_time") {
+		cfg.MaxConnIdleTime = defaultMaxConnIdleTime
+	}
 	return cfg, nil
 }
 
