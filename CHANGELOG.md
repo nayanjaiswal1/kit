@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.4](https://github.com/nayanjaiswal1/kit/compare/v0.5.3...v0.5.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **db:** keep pool_min_conns, lifetime and idle time set in the URL ([#13](https://github.com/nayanjaiswal1/kit/issues/13)) ([27f0a6f](https://github.com/nayanjaiswal1/kit/commit/27f0a6fea6d17110ee6f731cd23245f422b4c7fa))
+* **web:** make switches and segmented controls 44px to touch ([#29](https://github.com/nayanjaiswal1/kit/issues/29)) ([54e902c](https://github.com/nayanjaiswal1/kit/commit/54e902c66a2275c33de4596473383798f281fb63))
+
 ## [0.5.3](https://github.com/nayanjaiswal1/kit/compare/v0.5.2...v0.5.3) (2026-12-27)
 
 
