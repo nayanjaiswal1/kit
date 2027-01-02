@@ -53,6 +53,8 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
   because Radix focuses the container on open and the ring would box the whole menu. Submenus are portaled, so an
   `overflow-hidden` parent menu cannot clip them.
 - Controls are 44px tall below `lg` (WCAG 2.5.5); `touch-target` gives small icon buttons the same hit area.
+- On touch screens (`pointer: coarse`) segmented items grow to 44px, and `hit-area` extends the tap area of `Switch` to 44px
+  without changing its look. Both are in px, because an app may set a root font size below 16px.
 - `Button variant="outline"` uses `--color-input`, the same edge as text fields, so its boundary meets WCAG 1.4.11 (3:1).
 - `Switch` uses `--color-input` for its off track, so an off switch is still visible (3:1).
 - `Button variant="unstyled"` adds no classes, for custom controls. `Badge variant="outline"` is neutral, so callers
@@ -60,7 +62,7 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
 - `Toaster` follows the page theme: `data-theme` or a `dark`/`light` class on `<html>`, watched for changes, otherwise
   the OS. It works with either theme mechanism.
 - `PasswordInput`'s reveal toggle has `tabIndex=-1`, so keyboard users tab from the field to submit. It stays
-  reachable by pointer and carries `aria-label` and `aria-pressed`.
+  reachable by pointer and carries `aria-label` and `aria-pressed`. Apps translate it once with the `PasswordLabels` context.
 - Forms: `Form` is react-hook-form's `FormProvider`. `FormField` wires a field to RHF's `Controller` and gives
   `FormLabel`, `FormControl` and `FormMessage` the id and error wiring (`aria-describedby`, `aria-invalid`) through
   context, so they need no props. The `Form*Field` wrappers cover input, textarea, select, checkbox, switch and
