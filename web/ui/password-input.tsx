@@ -9,8 +9,10 @@ import { cn } from "../lib/utils";
 function PasswordInput({
   className,
   ref,
+  showLabel = "Show password",
+  hideLabel = "Hide password",
   ...props
-}: React.ComponentProps<"input">) {
+}: React.ComponentProps<"input"> & { showLabel?: string; hideLabel?: string }) {
   const [visible, setVisible] = React.useState(false);
 
   return (
@@ -22,7 +24,7 @@ function PasswordInput({
         {...props}
       />
       <Button
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? hideLabel : showLabel}
         aria-pressed={visible}
         className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         size="icon"

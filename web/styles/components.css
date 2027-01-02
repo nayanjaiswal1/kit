@@ -55,6 +55,22 @@
   .empty-state      { @apply flex flex-col items-center justify-center py-16 text-center gap-4 text-muted-foreground; }
   .empty-state-icon { @apply h-12 w-12 opacity-35; }
 
+  @media (pointer: coarse) {
+    .segmented-pill,
+    .segmented-item { min-width: 44px; height: 44px; }
+
+    .hit-area { position: relative; }
+    .hit-area::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+
   .touch-target { @apply min-h-11 min-w-11 flex items-center justify-center; }
 
   .skeleton { @apply bg-muted rounded-md animate-pulse; }
