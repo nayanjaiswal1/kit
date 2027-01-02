@@ -62,7 +62,7 @@ generates `z-<name>` utilities from that namespace. A bare `--z-modal` compiles 
 - `Toaster` follows the page theme: `data-theme` or a `dark`/`light` class on `<html>`, watched for changes, otherwise
   the OS. It works with either theme mechanism.
 - `PasswordInput`'s reveal toggle has `tabIndex=-1`, so keyboard users tab from the field to submit. It stays
-  reachable by pointer and carries `aria-label` and `aria-pressed`. Apps pass `showLabel` and `hideLabel` to translate it.
+  reachable by pointer and carries `aria-label` and `aria-pressed`. Apps translate it once with the `PasswordLabels` context.
 - Forms: `Form` is react-hook-form's `FormProvider`. `FormField` wires a field to RHF's `Controller` and gives
   `FormLabel`, `FormControl` and `FormMessage` the id and error wiring (`aria-describedby`, `aria-invalid`) through
   context, so they need no props. The `Form*Field` wrappers cover input, textarea, select, checkbox, switch and

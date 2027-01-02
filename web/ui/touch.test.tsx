@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PasswordInput } from "./password-input";
+import { PasswordInput, PasswordLabels } from "./password-input";
 import { Switch } from "./switch";
 
 const css = readFileSync(new URL("../styles/components.css", import.meta.url), "utf8");
@@ -15,5 +15,5 @@ test("switch and segmented items are 44px to touch", () => {
 
 test("the reveal button takes translated labels", () => {
   expect(renderToStaticMarkup(<PasswordInput />)).toContain('aria-label="Show password"');
-  expect(renderToStaticMarkup(<PasswordInput showLabel="पासवर्ड दिखाएँ" />)).toContain('aria-label="पासवर्ड दिखाएँ"');
+  expect(renderToStaticMarkup(<PasswordLabels value={{ show: "पासवर्ड दिखाएँ", hide: "पासवर्ड छिपाएँ" }}><PasswordInput /></PasswordLabels>)).toContain('aria-label="पासवर्ड दिखाएँ"');
 });

@@ -6,14 +6,15 @@ import { Input } from "./input";
 import { Button } from "./button";
 import { cn } from "../lib/utils";
 
+const PasswordLabels = React.createContext({ show: "Show password", hide: "Hide password" });
+
 function PasswordInput({
   className,
   ref,
-  showLabel = "Show password",
-  hideLabel = "Hide password",
   ...props
-}: React.ComponentProps<"input"> & { showLabel?: string; hideLabel?: string }) {
+}: React.ComponentProps<"input">) {
   const [visible, setVisible] = React.useState(false);
+  const labels = React.useContext(PasswordLabels);
 
   return (
     <div className="relative">
@@ -24,7 +25,7 @@ function PasswordInput({
         {...props}
       />
       <Button
-        aria-label={visible ? hideLabel : showLabel}
+        aria-label={visible ? labels.hide : labels.show}
         aria-pressed={visible}
         className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         size="icon"
@@ -39,4 +40,4 @@ function PasswordInput({
   );
 }
 
-export { PasswordInput };
+export { PasswordInput, PasswordLabels };
